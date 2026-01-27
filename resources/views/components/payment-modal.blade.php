@@ -101,303 +101,233 @@
 
 <script>
 const PaymentModalApp = {
-    data: {
-        orderId: null,
-        selectedOrder: null,
-        selectedMethod: null,
-        loading: false,
-        processing: false,
-        errorMessage: '',
-        paymentMethods: ['DANA', 'BCA', 'BNI', 'BRI'],
-        methodLabels: {
-            'DANA': 'Dana',
-            'BCA': 'Bank BCA',
-            'BNI': 'Bank BNI',
-            'BRI': 'Bank BRI',
-        },
-        methodDesc: {
-            'DANA': 'Pembayaran via Dana (no rekening/telp)',
-            'BCA': 'Transfer Bank BCA',
-            'BNI': 'Transfer Bank BNI',
-            'BRI': 'Transfer Bank BRI',
-        }
-    },
+  data: {
+    orderId: null,
+    selectedOrder: null,
+    selectedMethod: null,
+    loading: false,
+    errorMessage: '',
+    // fokus QRIS dulu
+    paymentMethods: ['QRIS'],
+    methodLabels: { 'QRIS': 'QRIS' },
+    methodDesc: { 'QRIS': 'Scan QR untuk membayar' },
+  },
 
-    async openModal(orderId = null) {
-        if (orderId) {
-            this.data.orderId = orderId;
-        }
-        
-        const modal = document.getElementById('paymentModal');
-        modal.classList.remove('hidden');
-        document.body.style.overflow = 'hidden';
-        
-        document.getElementById('paymentSelectionView').classList.remove('hidden');
-        document.getElementById('paymentFormView').classList.add('hidden');
-        
-        await this.loadOrders();
-    },
+  async openModal(orderId = null) {
+    if (orderId) this.data.orderId = orderId;
 
-    closeModal() {
-        document.getElementById('paymentModal').classList.add('hidden');
-        document.body.style.overflow = 'auto';
-        this.data.selectedMethod = null;
-        this.data.errorMessage = '';
-        this.data.selectedOrder = null;
-        
-        document.getElementById('paymentSelectionView').classList.remove('hidden');
-        document.getElementById('paymentFormView').classList.add('hidden');
-    },
+    const modal = document.getElementById('paymentModal');
+    modal.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
 
-    async loadOrders() {
-        this.data.loading = true;
-        this.showLoadingState(true);
-        this.data.errorMessage = '';
-        
-        try {
-            const response = await fetch('/api/orders/pending', {
-                headers: {
-                    'Accept': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest',
-                }
-            });
-            
-            const data = await response.json();
-            
-            if (data.orders && data.orders.length > 0) {
-                if (this.data.orderId) {
-                    this.data.selectedOrder = data.orders.find(o => o.id == this.data.orderId);
-                } else {
-                    this.data.selectedOrder = data.orders[0];
-                }
-                this.renderPaymentMethods();
-                this.updateOrderInfo();
-                this.showLoadingState(false);
-            } else {
-                this.data.errorMessage = 'Tidak ada pesanan yang pending untuk dibayar.';
-                this.showLoadingState(false);
-            }
-        } catch (error) {
-            this.data.errorMessage = 'Gagal memload pesanan: ' + error.message;
-            this.showLoadingState(false);
-        }
-    },
-
-    renderPaymentMethods() {
-        const container = document.getElementById('paymentMethods');
-        container.innerHTML = '';
-        
-        this.data.paymentMethods.forEach(method => {
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'w-full p-4 border border-gray-300 rounded-lg text-left transition hover:bg-gray-50';
-            button.onclick = () => this.selectMethod(method);
-            
-            button.innerHTML = `
-                <div class="flex items-center">
-                    <div class="w-6 h-6 rounded-full border-2 mr-3 flex items-center justify-center" id="radio-${method}"
-                         style="${this.data.selectedMethod === method ? 'border-color: rgb(90, 129, 250); background-color: rgb(90, 129, 250);' : 'border-color: rgb(209, 213, 219);'}">
-                        ${this.data.selectedMethod === method ? '<svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" /></svg>' : ''}
-                    </div>
-                    <div>
-                        <p class="font-bold text-gray-800">${this.data.methodLabels[method]}</p>
-                        <p class="text-xs text-gray-500">${this.data.methodDesc[method]}</p>
-                    </div>
-                </div>
-            `;
-            container.appendChild(button);
-        });
-    },
-
-    updateOrderInfo() {
-        if (this.data.selectedOrder) {
-            document.getElementById('orderCakeName').textContent = this.data.selectedOrder.cake_name;
-            document.getElementById('orderQty').textContent = `Qty: ${this.data.selectedOrder.quantity}`;
-            document.getElementById('orderTotal').textContent = `Total: Rp ${new Intl.NumberFormat('id-ID').format(this.data.selectedOrder.total_price)}`;
-        }
-    },
-
-    selectMethod(method) {
-        this.data.selectedMethod = method;
-        this.data.errorMessage = '';
-        
-        document.querySelectorAll('[id^="radio-"]').forEach(radio => {
-            radio.style.borderColor = 'rgb(209, 213, 219)';
-            radio.style.backgroundColor = 'transparent';
-            radio.innerHTML = '';
-        });
-        
-        const selectedRadio = document.getElementById(`radio-${method}`);
-        selectedRadio.style.borderColor = 'rgb(90, 129, 250)';
-        selectedRadio.style.backgroundColor = 'rgb(90, 129, 250)';
-        selectedRadio.innerHTML = '<svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" /></svg>';
-    },
-
-    showLoadingState(show) {
-        document.getElementById('paymentLoading').classList.toggle('hidden', !show);
-        document.getElementById('paymentContent').classList.toggle('hidden', show);
-    }
-};
-
-function openPaymentModal(orderId = null) {
-    PaymentModalApp.openModal(orderId);
-}
-
-function closePaymentModal() {
-    PaymentModalApp.closeModal();
-}
-
-function backToMethodSelection() {
     document.getElementById('paymentSelectionView').classList.remove('hidden');
     document.getElementById('paymentFormView').classList.add('hidden');
+
+    await this.loadOrders();
+  },
+
+  closeModal() {
+    document.getElementById('paymentModal').classList.add('hidden');
+    document.body.style.overflow = 'auto';
+    this.data.selectedMethod = null;
+    this.data.errorMessage = '';
+    this.data.selectedOrder = null;
+
+    document.getElementById('paymentSelectionView').classList.remove('hidden');
+    document.getElementById('paymentFormView').classList.add('hidden');
+  },
+
+  async loadOrders() {
+    this.showLoadingState(true);
+    this.data.errorMessage = '';
+
+    try {
+      const response = await fetch('/api/orders/pending', {
+        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+      });
+
+      const data = await response.json();
+
+      if (data.orders && data.orders.length > 0) {
+        this.data.selectedOrder = this.data.orderId
+          ? data.orders.find(o => o.id == this.data.orderId) || data.orders[0]
+          : data.orders[0];
+
+        this.renderPaymentMethods();
+        this.updateOrderInfo();
+        this.showLoadingState(false);
+      } else {
+        this.data.errorMessage = 'Tidak ada pesanan yang pending untuk dibayar.';
+        this.showLoadingState(false);
+      }
+    } catch (e) {
+      this.data.errorMessage = 'Gagal memuat pesanan: ' + e.message;
+      this.showLoadingState(false);
+    }
+  },
+
+  renderPaymentMethods() {
+    const container = document.getElementById('paymentMethods');
+    container.innerHTML = '';
+
+    this.data.paymentMethods.forEach(method => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'w-full p-4 border border-gray-300 rounded-lg text-left transition hover:bg-gray-50';
+      button.onclick = () => this.selectMethod(method);
+
+      button.innerHTML = `
+        <div class="flex items-center">
+          <div class="w-6 h-6 rounded-full border-2 mr-3 flex items-center justify-center" id="radio-${method}"
+              style="${this.data.selectedMethod === method ? 'border-color: rgb(90, 129, 250); background-color: rgb(90, 129, 250);' : 'border-color: rgb(209, 213, 219);'}">
+            ${this.data.selectedMethod === method ? '<svg class="w-4 h-4 text-white" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" /></svg>' : ''}
+          </div>
+          <div>
+            <p class="font-bold text-gray-800">${this.data.methodLabels[method]}</p>
+            <p class="text-xs text-gray-500">${this.data.methodDesc[method]}</p>
+          </div>
+        </div>
+      `;
+
+      container.appendChild(button);
+    });
+  },
+
+  updateOrderInfo() {
+    if (!this.data.selectedOrder) return;
+
+    document.getElementById('orderCakeName').textContent = this.data.selectedOrder.cake_name;
+    document.getElementById('orderQty').textContent = `Qty: ${this.data.selectedOrder.quantity}`;
+    document.getElementById('orderTotal').textContent = `Total: Rp ${new Intl.NumberFormat('id-ID').format(this.data.selectedOrder.total_price)}`;
+  },
+
+  selectMethod(method) {
+    this.data.selectedMethod = method;
+    document.getElementById('errorMessage').classList.add('hidden');
+    this.renderPaymentMethods();
+  },
+
+  showLoadingState(show) {
+    document.getElementById('paymentLoading').classList.toggle('hidden', !show);
+    document.getElementById('paymentContent').classList.toggle('hidden', show);
+  }
+};
+
+function openPaymentModal(orderId = null) { PaymentModalApp.openModal(orderId); }
+function closePaymentModal() { PaymentModalApp.closeModal(); }
+
+function backToMethodSelection() {
+  document.getElementById('paymentSelectionView').classList.remove('hidden');
+  document.getElementById('paymentFormView').classList.add('hidden');
 }
 
 function goToPaymentForm() {
-    if (!PaymentModalApp.data.selectedMethod || !PaymentModalApp.data.selectedOrder) {
-        document.getElementById('errorMessage').textContent = 'Silakan pilih metode pembayaran terlebih dahulu.';
-        document.getElementById('errorMessage').classList.remove('hidden');
-        return;
-    }
+  if (!PaymentModalApp.data.selectedMethod || !PaymentModalApp.data.selectedOrder) {
+    document.getElementById('errorMessage').textContent = 'Silakan pilih metode pembayaran terlebih dahulu.';
+    document.getElementById('errorMessage').classList.remove('hidden');
+    return;
+  }
 
-    // Tampilkan form pembayaran
-    document.getElementById('paymentSelectionView').classList.add('hidden');
-    document.getElementById('paymentFormView').classList.remove('hidden');
-    
-    // Set method name
-    document.getElementById('selectedMethodName').textContent = PaymentModalApp.data.methodLabels[PaymentModalApp.data.selectedMethod];
-    
-    // Generate form fields berdasarkan metode
-    generatePaymentForm(PaymentModalApp.data.selectedMethod);
-}
+  document.getElementById('paymentSelectionView').classList.add('hidden');
+  document.getElementById('paymentFormView').classList.remove('hidden');
 
-function generatePaymentForm(method) {
-    const formFields = document.getElementById('formFields');
-    formFields.innerHTML = '';
-    
-    if (method === 'DANA') {
-        formFields.innerHTML = `
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">Nomor Telepon/Email Dana</label>
-                <input type="text" id="dana_account" placeholder="+62812345678 atau email@example.com" 
-                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                       required>
-                <p class="text-xs text-gray-500 mt-1">Nomor terdaftar di aplikasi Dana</p>
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">OTP/PIN Dana</label>
-                <input type="password" id="dana_pin" placeholder="••••" maxlength="6"
-                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                       required>
-                <p class="text-xs text-gray-500 mt-1">Untuk verifikasi pembayaran</p>
-            </div>
-        `;
-    } else if (['BCA', 'BNI', 'BRI'].includes(method)) {
-        const bankName = method === 'BCA' ? 'BCA' : method === 'BNI' ? 'BNI' : 'BRI';
-        formFields.innerHTML = `
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">Nomor Rekening ${bankName}</label>
-                <input type="text" id="bank_account" placeholder="1234567890" 
-                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                       required>
-                <p class="text-xs text-gray-500 mt-1">Nomor rekening untuk transfer</p>
-            </div>
-            <div>
-                <label class="block text-sm font-medium text-gray-700 mb-2">Nama Pemilik Rekening</label>
-                <input type="text" id="account_holder" placeholder="Nama lengkap" 
-                       class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
-                       required>
-                <p class="text-xs text-gray-500 mt-1">Sesuai dengan pemilik rekening</p>
-            </div>
-        `;
-    }
+  document.getElementById('selectedMethodName').textContent = PaymentModalApp.data.methodLabels[PaymentModalApp.data.selectedMethod];
+
+  const formFields = document.getElementById('formFields');
+  formFields.innerHTML = `
+    <div class="p-3 bg-blue-50 rounded-lg text-sm text-gray-700">
+      QRIS akan dibuat oleh sistem. Setelah QR muncul, silakan scan untuk melakukan pembayaran.
+    </div>
+  `;
+
+  // sembunyikan error form
+  document.getElementById('formErrorMessage').classList.add('hidden');
 }
 
 async function submitPayment(event) {
-    event.preventDefault();
-    
-    const submitButton = document.getElementById('submitPayButton');
-    const submitText = document.getElementById('submitPayText');
-    const submitLoading = document.getElementById('submitPayLoading');
-    
-    submitButton.disabled = true;
-    submitText.classList.add('hidden');
-    submitLoading.classList.remove('hidden');
+  event.preventDefault();
 
-    try {
-        // Collect form data
-        const method = PaymentModalApp.data.selectedMethod;
-        let paymentData = {
-            order_id: PaymentModalApp.data.selectedOrder.id,
-            payment_method: method,
-        };
+  const submitButton = document.getElementById('submitPayButton');
+  const submitText = document.getElementById('submitPayText');
+  const submitLoading = document.getElementById('submitPayLoading');
 
-        if (method === 'DANA') {
-            paymentData.dana_account = document.getElementById('dana_account').value;
-            paymentData.dana_pin = document.getElementById('dana_pin').value;
-        } else if (['BCA', 'BNI', 'BRI'].includes(method)) {
-            paymentData.bank_account = document.getElementById('bank_account').value;
-            paymentData.account_holder = document.getElementById('account_holder').value;
-        }
+  submitButton.disabled = true;
+  submitText.classList.add('hidden');
+  submitLoading.classList.remove('hidden');
 
-        // Submit to backend
-        const response = await fetch('/api/payment/process', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content,
-                'Accept': 'application/json',
-                'X-Requested-With': 'XMLHttpRequest',
-            },
-            body: JSON.stringify(paymentData)
-        });
+  try {
+    const paymentData = {
+      order_id: PaymentModalApp.data.selectedOrder.id,
+      payment_method: 'QRIS',
+    };
 
-        const result = await response.json();
+    const response = await fetch('/api/payment/process', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': document.querySelector('meta[name="csrf-token"]').content,
+        'Accept': 'application/json',
+        'X-Requested-With': 'XMLHttpRequest',
+      },
+      body: JSON.stringify(paymentData)
+    });
 
-        if (!response.ok) {
-            document.getElementById('formErrorMessage').textContent = result.error || 'Gagal memproses pembayaran.';
-            document.getElementById('formErrorMessage').classList.remove('hidden');
-            submitButton.disabled = false;
-            submitText.classList.remove('hidden');
-            submitLoading.classList.add('hidden');
-            return;
-        }
+    const result = await response.json();
 
-        // Success
-        if (result.success) {
-            showPaymentSuccess(result.message);
-        }
-    } catch (error) {
-        document.getElementById('formErrorMessage').textContent = 'Terjadi kesalahan: ' + error.message;
-        document.getElementById('formErrorMessage').classList.remove('hidden');
-        submitButton.disabled = false;
-        submitText.classList.remove('hidden');
-        submitLoading.classList.add('hidden');
+    if (!response.ok) {
+      document.getElementById('formErrorMessage').textContent = result.error || 'Gagal memproses pembayaran.';
+      document.getElementById('formErrorMessage').classList.remove('hidden');
+      submitButton.disabled = false;
+      submitText.classList.remove('hidden');
+      submitLoading.classList.add('hidden');
+      return;
     }
+
+    if (result.success) {
+      showQris(result);
+    }
+
+  } catch (e) {
+    document.getElementById('formErrorMessage').textContent = 'Terjadi kesalahan: ' + e.message;
+    document.getElementById('formErrorMessage').classList.remove('hidden');
+  } finally {
+    submitButton.disabled = false;
+    submitText.classList.remove('hidden');
+    submitLoading.classList.add('hidden');
+  }
 }
 
-function showPaymentSuccess(message = '') {
-    const successDiv = document.createElement('div');
-    successDiv.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
-    successDiv.innerHTML = `
-        <div class="bg-white rounded-lg shadow-lg p-8 max-w-md w-full mx-4 text-center">
-            <div class="mb-4">
-                <svg class="w-16 h-16 mx-auto text-green-500" fill="currentColor" viewBox="0 0 20 20">
-                    <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd" />
-                </svg>
-            </div>
-            <h2 class="text-2xl font-bold text-gray-800 mb-2">Pembayaran Berhasil!</h2>
-            <p class="text-gray-600 mb-2">${message || 'Terima kasih telah melakukan pembayaran. Order Anda sedang diproses.'}</p>
-            <p class="text-sm text-gray-500 mb-6">Transaksi akan diproses dalam beberapa menit.</p>
-            <button onclick="location.reload()" class="w-full bg-[#5A81FA] text-white py-2 rounded-lg hover:bg-blue-700 transition">
-                Kembali ke Dashboard
-            </button>
-        </div>
-    `;
-    
-    document.body.appendChild(successDiv);
-    
-    setTimeout(() => {
-        location.reload();
-    }, 3000);
+function showQris(result) {
+  const overlay = document.createElement('div');
+  overlay.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+
+  const svgB64 = result.qr_svg_base64 || null;
+  const svgRaw = (typeof result.qr_svg === 'string') ? result.qr_svg : null;
+
+  const qrHtml = svgB64
+    ? `<img class="mx-auto mb-4 w-64 h-64" alt="QRIS" src="data:image/svg+xml;base64,${svgB64}" />`
+    : (svgRaw ? `<div class="mx-auto mb-4 flex justify-center">${svgRaw}</div>` : `
+        <p class="text-sm text-red-600 mb-4">
+          QR tidak tersedia (qr_string/qr_svg kosong). Cek response backend.
+        </p>
+      `);
+
+  overlay.innerHTML = `
+    <div class="bg-white rounded-lg shadow-lg p-6 max-w-md w-full mx-4 text-center">
+      <h2 class="text-xl font-bold text-gray-800 mb-2">Scan QRIS</h2>
+      <p class="text-gray-600 mb-4">
+        Silakan scan QR untuk membayar. Status akan berubah setelah webhook diterima.
+      </p>
+
+      ${qrHtml}
+
+      <button onclick="location.reload()"
+        class="w-full border border-gray-300 text-gray-700 py-2 rounded-lg hover:bg-gray-50 transition">
+        Tutup & Refresh
+      </button>
+    </div>
+  `;
+
+  document.body.appendChild(overlay);
 }
 </script>
