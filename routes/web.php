@@ -8,10 +8,11 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Auth;
 use App\Models\Cake;
 
+
 // XENDIT CALLBACK
-Route::post('/xendit/callback', [OrderController::class, 'callback']);
 
 // API PAYMENT (untuk popup)
+Route::get('/api/payment/status', [OrderController::class, 'paymentStatus'])->middleware('auth');
 Route::post('/api/payment/create', [OrderController::class, 'createPayment'])->middleware('auth');
 Route::post('/api/payment/process', [OrderController::class, 'processPayment'])->middleware('auth');
 Route::get('/api/orders/pending', [OrderController::class, 'getPendingOrders'])->middleware('auth');
