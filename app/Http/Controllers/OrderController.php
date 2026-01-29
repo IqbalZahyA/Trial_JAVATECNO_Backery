@@ -269,19 +269,27 @@ class OrderController extends Controller
         return null;
     }
 
-   
     private function buildQrAssets(?string $qrString): array
     {
         if (!$qrString) {
             return ['qr_svg' => null, 'qr_svg_base64' => null];
         }
 
-        $svg = (string) QrCode::format('svg')->size(260)->generate($qrString);
-        $svg = preg_replace('/<\?xml.*?\?>/m', '', $svg) ?: $svg;
+        try {
+            $svg = (string) QrCode::format('svg')->size(260)->generate($qrString);
+            $svg = preg_replace('/<\?xml.*?\?>/m', '', $svg) ?: $svg;
 
-        return [
-            'qr_svg' => $svg,
-            'qr_svg_base64' => base64_encode($svg),
-        ];
+            return [
+                'qr_svg' => $svg,
+                'qr_svg_base64' => base64_encode($svg),
+            ];
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('QR generation failed', [
+                'error' => $e->getMessage(),
+                'qr_string' => $qrString,
+            ]);
+
+            return ['qr_svg' => null, 'qr_svg_base64' => null];
+        }
     }
 }

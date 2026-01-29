@@ -50,18 +50,17 @@ class XenditWebhookController extends Controller
 
         if ($prId) {
             $order = Order::where('xendit_payment_request_id', $prId)
-                ->orWhere('payment_number', $prId) // fallback kompatibel kolom lama
+                ->orWhere('payment_number', $prId) 
                 ->first();
         }
 
         if (!$order && $referenceId) {
             $order = Order::where('xendit_reference_id', $referenceId)
-                ->orWhere('external_id', $referenceId) // fallback kompatibel kolom lama
+                ->orWhere('external_id', $referenceId) 
                 ->first();
         }
 
         if (!$order) {
-            // jangan bikin webhook retry terus
             Log::warning('[XENDIT WEBHOOK] order not found', [
                 'payment_request_id' => $prId,
                 'reference_id' => $referenceId,
@@ -96,7 +95,6 @@ class XenditWebhookController extends Controller
             return response()->json(['ok' => true], 200);
         }
 
-        // event lain: tetap 200
         return response()->json(['ok' => true], 200);
     }
 }

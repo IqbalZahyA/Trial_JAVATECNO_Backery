@@ -13,9 +13,19 @@ class XenditService
 
     public function __construct()
     {
-        $this->secretKey  = (string) config('xendit.secret_key');
-        $this->apiVersion = (string) (config('xendit.api_version') ?: '2024-11-11');
-        $this->baseUrl    = (string) (config('xendit.base_url') ?: 'https://api.xendit.co');
+        // Debug: Log what we're reading
+        \Illuminate\Support\Facades\Log::debug('XenditService debug', [
+            'env_key' => env('XENDIT_SECRET_KEY', 'NOT_FOUND'),
+            'config_secret_key' => config('xendit.secret_key', 'NOT_FOUND'),
+            'config_api_version' => config('xendit.api_version', 'NOT_FOUND'),
+            'config_base_url' => config('xendit.base_url', 'NOT_FOUND'),
+            'full_xendit_config' => config('xendit', []),
+        ]);
+
+        // Try to get from config, fallback to env
+        $this->secretKey  = (string) (config('xendit.secret_key') ?: env('XENDIT_SECRET_KEY', ''));
+        $this->apiVersion = (string) (config('xendit.api_version') ?: env('XENDIT_API_VERSION', '2024-11-11'));
+        $this->baseUrl    = (string) (config('xendit.base_url') ?: env('XENDIT_BASE_URL', 'https://api.xendit.co'));
 
         if ($this->secretKey === '') {
             throw new RuntimeException('XENDIT_SECRET_KEY belum diset.');

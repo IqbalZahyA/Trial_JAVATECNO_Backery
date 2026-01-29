@@ -1,5 +1,8 @@
 @props(['orderId' => null])
 
+<!-- Add QR Code Library from CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
 <!-- Payment Modal -->
 <div id="paymentModal" 
      class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
@@ -73,7 +76,7 @@
 
                 <!-- Dynamic Form Fields -->
                 <div id="formFields" class="space-y-4">
-                    <!-- Will be populated based on selected method -->
+                    
                 </div>
 
                 <!-- Error Message -->
@@ -303,14 +306,24 @@ function showQris(result) {
 
   const svgB64 = result.qr_svg_base64 || null;
   const svgRaw = (typeof result.qr_svg === 'string') ? result.qr_svg : null;
+  const qrString = result.qr_string || null;
 
-  const qrHtml = svgB64
-    ? `<img class="mx-auto mb-4 w-64 h-64" alt="QRIS" src="data:image/svg+xml;base64,${svgB64}" />`
-    : (svgRaw ? `<div class="mx-auto mb-4 flex justify-center">${svgRaw}</div>` : `
-        <p class="text-sm text-red-600 mb-4">
-          QR tidak tersedia (qr_string/qr_svg kosong). Cek response backend.
-        </p>
-      `);
+  // Determine QR HTML content
+  let qrHtml;
+  if (svgB64) {
+    qrHtml = `<img class="mx-auto mb-4 w-64 h-64" alt="QRIS" src="data:image/svg+xml;base64,${svgB64}" />`;
+  } else if (svgRaw) {
+    qrHtml = `<div class="mx-auto mb-4 flex justify-center">${svgRaw}</div>`;
+  } else if (qrString) {
+    // Generate QR using JavaScript library
+    qrHtml = `<div id="qrCodeContainer" class="mx-auto mb-4 flex justify-center"></div>`;
+  } else {
+    qrHtml = `
+      <p class="text-sm text-red-600 mb-4">
+        QR tidak tersedia. Silakan gunakan link pembayaran atau hubungi support.
+      </p>
+    `;
+  }
 
   overlay.innerHTML = `
     <div class="bg-white rounded-lg shadow-lg p-6 max-w-md w-full mx-4 text-center">
@@ -329,5 +342,27 @@ function showQris(result) {
   `;
 
   document.body.appendChild(overlay);
+
+  // Generate QR code using JavaScript if qrString is available
+  if (qrString && !svgB64 && !svgRaw) {
+    setTimeout(() => {
+      const container = document.getElementById('qrCodeContainer');
+      if (container) {
+        try {
+          new QRCode(container, {
+            text: qrString,
+            width: 260,
+            height: 260,
+            colorDark: "#000000",
+            colorLight: "#ffffff",
+            correctLevel: QRCode.CorrectLevel.H
+          });
+        } catch (e) {
+          console.error('QR generation error:', e);
+          container.innerHTML = '<p class="text-sm text-red-600">Error generating QR code</p>';
+        }
+      }
+    }, 100);
+  }
 }
 </script>
